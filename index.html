@@ -180,9 +180,45 @@ button:hover {
 
 /* PRINT */
 @media print {
-    button, center { display: none; }
-    body { background: #fff; }
-    .container { box-shadow: none; }
+
+    /* Force exact scale */
+    html, body {
+        zoom: 100%;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* Remove shadows & rounding */
+    .container {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    /* Make header WHITE for sharp print */
+    .header {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 2px solid #000 !important;
+    }
+
+    .company h1,
+    .company p {
+        color: #000 !important;
+    }
+
+    /* Improve logo sharpness */
+    .logo img {
+        image-rendering: crisp-edges;
+        image-rendering: -webkit-optimize-contrast;
+        max-height: 70px;
+    }
+
+    /* Hide buttons */
+    button, center {
+        display: none !important;
+    }
+}
+
 }
 </style>
 </head>
