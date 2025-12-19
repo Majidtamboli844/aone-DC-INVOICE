@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>A One Hospitality Services | Invoice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 10px;
+}
+
+.container {
+    max-width: 1000px;
+    background: #fff;
+    margin: auto;
+    padding: 20px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.15);
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 10px;
+}
+
+.logo img {
+    max-height: 80px;
+}
+
+.company {
+    flex: 1;
+    text-align: center;
+}
+
+.company h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+.invoice-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    margin: 15px 0;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.row div {
+    flex: 1;
+    min-width: 200px;
+}
+
+label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+input, select {
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 8px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+th, td {
+    border: 1px solid #000;
+    padding: 6px;
+    text-align: center;
+}
+
+th {
+    background: #eaeaea;
+}
+
+button {
+    padding: 8px 14px;
+    margin: 5px;
+    background: #000;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+}
+
+.total {
+    text-align: right;
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 30px;
+}
+
+@media print {
+    button { display: none; }
+    body { background: #fff; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="invoice">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo">
+            <img src="https://aonehospitalitys.com/logo.png">
+        </div>
+        <div class="company">
+            <h1>A One Hospitality Services</h1>
+        <p>Supplier of Stationery, Housekeeping & Hospitality Materials</p>
+        <p>Mobile: 738786906 | Email:aonehospitalitys@gmail.com | Website:aonehospitalitys.com</p>
+        </div>
+    </div>
+
+    <!-- TITLE -->
+    <div class="invoice-title">
+        <select id="docType">
+            <option>TAX INVOICE</option>
+            <option>DELIVERY CHALLAN</option>
+        </select>
+    </div>
+
+    <!-- DETAILS -->
+    <div class="row">
+        <div>
+            <label>Invoice / Challan No</label>
+            <input id="invoiceNo" readonly>
+        </div>
+        <div>
+            <label>Date</label>
+            <input type="date">
+        </div>
+    </div>
+
+    <div class="row">
+        <div>
+            <label>Bill To</label>
+            <input placeholder="Customer Name">
+            <input placeholder="Address">
+        </div>
+        <div>
+            <label>Ship To</label>
+            <input placeholder="Delivery Address">
+        </div>
+    </div>
+
+    <!-- ITEMS -->
+    <table id="itemTable">
+        <tr>
+            <th>Sr</th>
+            <th>Description</th>
+            <th>UOM</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Amount</th>
+        </tr>
+    </table>
+
+    <button onclick="addRow()">+ Add Item</button>
+
+    <div class="total">
+        Total ₹ <span id="total">0.00</span>
+    </div>
+
+    <div class="footer">
+        <div>
+            <b>Terms:</b>
+            <p>Goods once sold will not be taken back.</p>
+        </div>
+        <div>
+            <p>For A One Hospitality Services</p>
+            
+        </div>
+    </div>
+
+</div>
+
+<!-- ACTION BUTTONS -->
+<center>
+<button onclick="saveInvoice()">💾 Save</button>
+<button onclick="downloadPDF()">📄 PDF</button>
+<button onclick="window.print()">🖨 Print</button>
+</center>
+
+<script>
+/* AUTO INVOICE NUMBER */
+let inv = localStorage.getItem("invoiceCount") || 1001;
+document.getElementById("invoiceNo").value = "AONE-" + inv;
+localStorage.setItem("invoiceCount", ++inv);
+
+/* ADD ITEM */
+let count = 0;
+function addRow() {
+    count++;
+    let row = document.getElementById("itemTable").insertRow();
+    row.innerHTML = `
+        <td>${count}</td>
+        <td><input></td>
+        <td>
+            <select>
+                <option>Nos</option><option>Pcs</option>
+                <option>Kg</option><option>Box</option>
+                <option>Set</option><option>Ltr</option>
+            </select>
+        </td>
+        <td><input type="number" value="1" oninput="calc()"></td>
+        <td><input type="number" value="0" oninput="calc()"></td>
+        <td class="amt">0.00</td>
+    `;
+}
+
+function calc() {
+    let total = 0;
+    document.querySelectorAll(".amt").forEach((c, i) => {
+        let row = c.parentElement;
+        let qty = row.cells[3].querySelector("input").value;
+        let rate = row.cells[4].querySelector("input").value;
+        let amt = qty * rate;
+        c.innerText = amt.toFixed(2);
+        total += amt;
+    });
+    document.getElementById("total").innerText = total.toFixed(2);
+}
+
+/* SAVE */
+function saveInvoice() {
+    localStorage.setItem("lastInvoice", document.getElementById("invoice").innerHTML);
+    alert("Invoice saved on this device");
+}
+
+/* PDF */
+function downloadPDF() {
+    html2canvas(document.getElementById("invoice")).then(canvas => {
+        const pdf = new jspdf.jsPDF("p","mm","a4");
+        pdf.addImage(canvas, "PNG", 10, 10, 190, 0);
+        pdf.save("AONE-INVOICE.pdf");
+    });
+}
+</script>
+
+</body>
+</html>
